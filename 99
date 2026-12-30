@@ -1,0 +1,157 @@
+
+--[[
+    KN7 PREDICTION V1.0
+    Interface noire et jaune
+    Analyse statistique des couleurs
+]]
+
+local Players = game:GetService("Players")
+local UIS = game:GetService("UserInputService")
+
+local player = Players.LocalPlayer
+local gui = Instance.new("ScreenGui")
+gui.Name = "KN7Prediction"
+gui.ResetOnSpawn = false
+gui.Parent = player:WaitForChild("PlayerGui")
+
+local colors = {
+    "Orange",
+    "Jaune",
+    "Vert",
+    "Bleu",
+    "Violet"
+}
+
+local history = {}
+local currentPrediction = "WAITING"
+
+local main = Instance.new("Frame")
+main.Size = UDim2.new(0, 245, 0, 255)
+main.Position = UDim2.new(0.5, -122, 0.35, 0)
+main.BackgroundColor3 = Color3.fromRGB(13,13,16)
+main.BorderSizePixel = 0
+main.Parent = gui
+
+local corner = Instance.new("UICorner")
+corner.CornerRadius = UDim.new(0,10)
+corner.Parent = main
+
+local stroke = Instance.new("UIStroke")
+stroke.Color = Color3.fromRGB(255,195,0)
+stroke.Thickness = 2
+stroke.Parent = main
+
+local function label(parent,text,size,pos,color)
+    local l = Instance.new("TextLabel")
+    l.Size = size
+    l.Position = pos
+    l.BackgroundTransparency = 1
+    l.Text = text
+    l.TextColor3 = color
+    l.TextScaled = true
+    l.Font = Enum.Font.GothamBold
+    l.Parent = parent
+    return l
+end
+
+label(main,"KN7 PRÉDICTION",
+    UDim2.new(1,-20,0,35),
+    UDim2.new(0,10,0,8),
+    Color3.fromRGB(255,195,0))
+
+label(main,"COLOR DICE ANALYZER",
+    UDim2.new(1,0,0,18),
+    UDim2.new(0,0,0,42),
+    Color3.fromRGB(150,150,150))
+
+local prediction = label(main,"WAITING...",
+    UDim2.new(1,-20,0,48),
+    UDim2.new(0,10,0,70),
+    Color3.fromRGB(255,195,0))
+
+local stats = label(main,"TIRAGES : 0",
+    UDim2.new(1,-20,0,25),
+    UDim2.new(0,10,0,125),
+    Color3.fromRGB(220,220,220))
+
+local function addButton(name,y)
+    local b = Instance.new("TextButton")
+    b.Size = UDim2.new(0,37,0,30)
+    b.Position = UDim2.new(0,10+(y-1)*45,0,165)
+    b.BackgroundColor3 = Color3.fromRGB(35,35,40)
+    b.Text = string.sub(name,1,1)
+    b.TextColor3 = Color3.fromRGB(255,195,0)
+    b.Font = Enum.Font.GothamBold
+    b.TextScaled = true
+    b.Parent = main
+    Instance.new("UICorner",b).CornerRadius = UDim.new(0,5)
+
+    b.MouseButton1Click:Connect(function()
+        table.insert(history,name)
+
+        local count = {}
+        for _,c in ipairs(history) do
+            count[c] = (count[c] or 0) + 1
+        end
+
+        local best = colors[1]
+        for _,c in ipairs(colors) do
+            if (count[c] or 0) < (count[best] or 0) then
+                best = c
+            end
+        end
+
+        prediction.Text = best
+        stats.Text = "TIRAGES : "..#history
+    end)
+end
+
+for i,c in ipairs(colors) do
+    addButton(c,i)
+end
+
+local hide = Instance.new("TextButton")
+hide.Size = UDim2.new(1,-20,0,30)
+hide.Position = UDim2.new(0,10,0,210)
+hide.Text = "HIDE UI"
+hide.TextColor3 = Color3.fromRGB(255,195,0)
+hide.BackgroundColor3 = Color3.fromRGB(35,35,40)
+hide.Font = Enum.Font.GothamBold
+hide.Parent = main
+
+hide.MouseButton1Click:Connect(function()
+    main.Visible = false
+end)
+
+-- Fenêtre déplaçable
+local dragging = false
+local dragStart, startPos
+
+main.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+    or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        dragStart = input.Position
+        startPos = main.Position
+    end
+end)
+
+UIS.InputChanged:Connect(function(input)
+    if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement
+    or input.UserInputType == Enum.UserInputType.Touch) then
+        local delta = input.Position - dragStart
+        main.Position = UDim2.new(
+            startPos.X.Scale,startPos.X.Offset+delta.X,
+            startPos.Y.Scale,startPos.Y.Offset+delta.Y
+        )
+    end
+end)
+
+UIS.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+    or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = false
+    end
+end)
+
+print("KN7 PREDICTION chargé !")
